@@ -317,6 +317,10 @@
 				<exclude name="**/*.dylib" />
 				<exclude name="**/*.jnilib" />
 			</zipfileset>
+			<!-- MediaNamer: keep the Apple Silicon JNA dispatch library so JNA can unpack it at runtime -->
+			<zipfileset src="${dir.dist}/lib/jna.jar">
+				<include name="com/sun/jna/darwin-aarch64/libjnidispatch.jnilib" />
+			</zipfileset>
 			<zipfileset src="${dir.dist}/lib/jna-platform.jar">
 				<include name="com/sun/jna/platform/**" />
 			</zipfileset>

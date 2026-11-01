@@ -91,6 +91,10 @@ jobs:
           "$APP" -rename "$RUNNER_TEMP/mn/tv" --db TheMovieDB::TV --action test -non-strict --log all 2>&1 | tee tvtmdb.log
           grep -q "Matrix (1999)" movie.log
           grep -q "Breaking Bad" tv.log || grep -q "Breaking Bad" tvtmdb.log
+          if grep -E "UnsatisfiedLinkError|NoClassDefFoundError" movie.log tv.log tvtmdb.log; then
+            echo "::error::Native library failed to load"
+            exit 1
+          fi
 
       - name: Zip app and build DMG
         run: |
