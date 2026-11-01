@@ -39,12 +39,51 @@ public final class Settings {
 		return ResourceBundle.getBundle(Settings.class.getName(), Locale.ROOT).getString(key);
 	}
 
+	/**
+	 * Look up an API key. Your own keys win over the bundled fallbacks, checked in this order:
+	 * <ol>
+	 * <li>system property {@code apikey.<name>}</li>
+	 * <li>environment variable {@code MEDIANAMER_APIKEY_<NAME>} (dots and dashes become underscores)</li>
+	 * <li>{@code apikeys.properties} in the application data folder (~/.medianamer)</li>
+	 * <li>the bundled fallback in Settings.properties</li>
+	 * </ol>
+	 */
 	public static String getApiKey(String name) {
-		if (isAppStore()) {
-			return getApplicationProperty("com.apikey." + name);
-		} else {
-			return getApplicationProperty("apikey." + name);
+		String key = "apikey." + name;
+
+		String value = System.getProperty(key);
+		if (value != null && !value.trim().isEmpty()) {
+			return value.trim();
 		}
+
+		value = System.getenv("MEDIANAMER_APIKEY_" + name.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "_"));
+		if (value != null && !value.trim().isEmpty()) {
+			return value.trim();
+		}
+
+		value = getUserApiKeys().getProperty(key);
+		if (value != null && !value.trim().isEmpty()) {
+			return value.trim();
+		}
+
+		return getApplicationProperty(key);
+	}
+
+	private static java.util.Properties userApiKeys;
+
+	private static synchronized java.util.Properties getUserApiKeys() {
+		if (userApiKeys == null) {
+			userApiKeys = new java.util.Properties();
+			java.io.File file = ApplicationFolder.AppData.resolve("apikeys.properties");
+			if (file.isFile()) {
+				try (java.io.Reader reader = java.nio.file.Files.newBufferedReader(file.toPath(), java.nio.charset.StandardCharsets.UTF_8)) {
+					userApiKeys.load(reader);
+				} catch (Exception e) {
+					debug.log(Level.WARNING, "Failed to read " + file, e);
+				}
+			}
+		}
+		return userApiKeys;
 	}
 
 	public static boolean isUnixFS() {
