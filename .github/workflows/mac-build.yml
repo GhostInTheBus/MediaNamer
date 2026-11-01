@@ -78,7 +78,19 @@ jobs:
 
       - name: Smoke test
         run: |
-          dist/app/MediaNamer.app/Contents/MacOS/MediaNamer -version || true
+          APP=dist/app/MediaNamer.app/Contents/MacOS/MediaNamer
+          "$APP" -version
+          mkdir -p "$RUNNER_TEMP/mn/movies" "$RUNNER_TEMP/mn/tv"
+          touch "$RUNNER_TEMP/mn/movies/The.Matrix.1999.1080p.BluRay.x264.mkv"
+          touch "$RUNNER_TEMP/mn/tv/Breaking.Bad.S01E01.720p.HDTV.x264.mkv"
+          echo "--- movie match (TheMovieDB) ---"
+          "$APP" -rename "$RUNNER_TEMP/mn/movies" --db TheMovieDB --action test -non-strict --log all 2>&1 | tee movie.log
+          echo "--- tv match (TheTVDB) ---"
+          "$APP" -rename "$RUNNER_TEMP/mn/tv" --db TheTVDB --action test -non-strict --log all 2>&1 | tee tv.log
+          echo "--- tv match (TheMovieDB::TV) ---"
+          "$APP" -rename "$RUNNER_TEMP/mn/tv" --db TheMovieDB::TV --action test -non-strict --log all 2>&1 | tee tvtmdb.log
+          grep -q "Matrix (1999)" movie.log
+          grep -q "Breaking Bad" tv.log || grep -q "Breaking Bad" tvtmdb.log
 
       - name: Zip app and build DMG
         run: |
