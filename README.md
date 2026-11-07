@@ -4,6 +4,14 @@ Renames and sorts movies and TV shows, and grabs subtitles. Built for Apple Sili
 
 MediaNamer is a personal fork of [OpenFileBot](https://github.com/masterxq/openfilebot), which continues the last open source (GPLv3) release of [FileBot](https://www.filebot.net/). All credit for the core renamer goes to the original FileBot author and the OpenFileBot maintainers. The full upstream history is kept in this repo.
 
+## See it
+
+[![Watch the MediaNamer video](docs/media/medianamer-promo.jpg)](docs/media/medianamer-promo.mp4)
+
+[Watch the video](docs/media/medianamer-promo.mp4) (1:31). Every filename and match in it comes from a real run of MediaNamer 1.0.3 on a GitHub Mac runner. The app footage is the real app, edited for time, with TheTVDB poster art blurred.
+
+Subtitles are still on OpenSubtitles' old API and are being ported to the new one.
+
 ## What's different from OpenFileBot
 
 - Builds as a native Apple Silicon Mac app (`MediaNamer.app`) on GitHub Actions
