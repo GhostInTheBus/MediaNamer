@@ -66,12 +66,17 @@ for i in $(seq 1 12); do
   r=$(./ocr out/allow-check.png "allow" exact); echo "OCR Allow: $r"; set -- $r
   if [ "$1" = "HIT" ]; then press $2 $3; break; fi
 done
-# GUI asks which "breaking bad" is meant: click Select whenever that dialog shows
+# GUI asks which "breaking bad" is meant. OCR can't read the list, so detect the
+# dialog by its title and click its Select button (fixed spot for this window layout).
 clicks=0
 for i in $(seq 1 20); do
   sleep 2; shot sel-check
-  r=$(./ocr out/sel-check.png "select" exact); echo "OCR Select: $r"; set -- $r
-  if [ "$1" = "HIT" ]; then sleep 1.5; press $2 $3; clicks=$((clicks+1)); sleep 2; fi
+  r=$(./ocr out/sel-check.png "best match"); r2=$(./ocr out/sel-check.png "thervd"); r3=$(./ocr out/sel-check.png "thetvdb")
+  echo "DLG: ${r%% *} ${r2%% *} ${r3%% *}"
+  if [ "${r%% *}" = "HIT" ] || [ "${r2%% *}" = "HIT" ] || [ "${r3%% *}" = "HIT" ]; then
+    sleep 2; press 708 778; clicks=$((clicks+1)); sleep 3
+  elif [ $clicks -gt 0 ]; then break
+  fi
   [ $clicks -ge 4 ] && break
 done
 for i in $(seq 1 8); do sleep 2.5; shot "03-match-$(printf %02d $i)"; done
