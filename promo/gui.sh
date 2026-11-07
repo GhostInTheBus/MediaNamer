@@ -41,7 +41,7 @@ press() {
 }
 popup_open() { r=$(./ocr "out/$1.png" "Autodetect"); echo "check $r"; [ "${r%% *}" = "HIT" ]; }
 
-screencapture -v -V 70 -x out/rec.mov > out/rec.log 2>&1 &
+screencapture -v -V 95 -x out/rec.mov > out/rec.log 2>&1 &
 REC=$!
 sleep 3
 shot 01-loaded
@@ -66,7 +66,15 @@ for i in $(seq 1 12); do
   r=$(./ocr out/allow-check.png "allow" exact); echo "OCR Allow: $r"; set -- $r
   if [ "$1" = "HIT" ]; then press $2 $3; break; fi
 done
-for i in $(seq 1 14); do sleep 2.5; shot "03-match-$(printf %02d $i)"; done
+# GUI asks which "breaking bad" is meant: click Select whenever that dialog shows
+clicks=0
+for i in $(seq 1 20); do
+  sleep 2; shot sel-check
+  r=$(./ocr out/sel-check.png "select" exact); echo "OCR Select: $r"; set -- $r
+  if [ "$1" = "HIT" ]; then sleep 1.5; press $2 $3; clicks=$((clicks+1)); sleep 2; fi
+  [ $clicks -ge 4 ] && break
+done
+for i in $(seq 1 8); do sleep 2.5; shot "03-match-$(printf %02d $i)"; done
 wait $REC; cat out/rec.log
 ls -la out
 tail -40 out/gui.log
