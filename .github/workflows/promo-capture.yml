@@ -1,0 +1,68 @@
+name: Promo Capture
+
+# Temporary: runs the released Mac app on real filenames and captures
+# CLI output and app screenshots for the README video. Branch is deleted after.
+
+on:
+  push:
+    branches:
+      - promo-capture
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  capture:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get MediaNamer 1.0.3
+        uses: actions/download-artifact@v4
+        with:
+          name: MediaNamer-1.0.3-mac-arm64
+          run-id: 41283506509
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: art
+
+      - name: Unpack
+        run: |
+          mkdir -p app
+          ditto -x -k art/MediaNamer-1.0.3-mac-arm64.zip app
+          ls app
+          system_profiler SPDisplaysDataType | grep -iE 'Resolution|Display Type' || true
+
+      - name: Make test files
+        run: |
+          M="$RUNNER_TEMP/Downloads/movies"; T="$RUNNER_TEMP/Downloads/tv"
+          mkdir -p "$M" "$T"
+          while IFS= read -r f; do [ -n "$f" ] && touch "$M/$f"; done < promo/movies.txt
+          while IFS= read -r f; do [ -n "$f" ] && touch "$T/$f"; done < promo/tv.txt
+          ls -1 "$M" "$T"
+
+      - name: CLI matching
+        if: false
+        run: |
+          APP=app/MediaNamer.app/Contents/MacOS/MediaNamer
+          M="$RUNNER_TEMP/Downloads/movies"; T="$RUNNER_TEMP/Downloads/tv"
+          mkdir -p out
+          "$APP" -rename "$M" --db TheMovieDB --action test -non-strict --log all 2>&1 | tee out/movies.log
+          "$APP" -rename "$M" --db TheMovieDB --action test -non-strict --format "{plex}" --log all 2>&1 | tee out/movies-plex.log
+          "$APP" -rename "$T" --db TheTVDB --action test -non-strict --log all 2>&1 | tee out/tv.log
+          "$APP" -rename "$T" --db TheTVDB --action test -non-strict --format "{plex}" --log all 2>&1 | tee out/tv-plex.log
+
+      - name: GUI screenshots
+        continue-on-error: true
+        run: bash promo/gui.sh
+
+      - name: Save capture to branch
+        if: always()
+        run: |
+          git config user.name GhostInTheBus
+          git config user.email GhostInTheBus@users.noreply.github.com
+          git add -f out
+          git commit -q -m "Capture output"
+          git push -q origin HEAD:promo-capture
