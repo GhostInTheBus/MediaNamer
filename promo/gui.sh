@@ -41,7 +41,7 @@ press() {
 }
 popup_open() { r=$(./ocr "out/$1.png" "Autodetect"); echo "check $r"; [ "${r%% *}" = "HIT" ]; }
 
-screencapture -v -V 40 -x out/rec.mov > out/rec.log 2>&1 &
+screencapture -v -V 70 -x out/rec.mov > out/rec.log 2>&1 &
 REC=$!
 sleep 3
 shot 01-loaded
@@ -60,7 +60,13 @@ if [ "$1" = "HIT" ]; then
     sleep 1; press $2 $3
   fi
 fi
-for i in $(seq 1 10); do sleep 3; shot "03-match-$(printf %02d $i)"; done
+# macOS asks to allow local network access on first fetch: click Allow
+for i in $(seq 1 12); do
+  sleep 2; shot allow-check
+  r=$(./ocr out/allow-check.png "allow" exact); echo "OCR Allow: $r"; set -- $r
+  if [ "$1" = "HIT" ]; then press $2 $3; break; fi
+done
+for i in $(seq 1 14); do sleep 2.5; shot "03-match-$(printf %02d $i)"; done
 wait $REC; cat out/rec.log
 ls -la out
 tail -40 out/gui.log
